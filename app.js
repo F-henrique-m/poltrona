@@ -2,7 +2,7 @@
 // O código está dividido em partes, na ordem em que aparecem:
 // 1. Ajudantes e capas  2. Banco de dados  3. TMDB  4. Casa (lançamentos)  5. Listas
 // 6. Busca  7. Ficha (avaliação)  8. Story  9. Perfil  10. Menu, movimento e início
-// As cores ficam em outro arquivo: temas.js
+// As cores ficam em outro arquivo: temas.js, e a imagem do story em story.js
 
 // ============ 1. AJUDANTES ============
 const $ = (id) => document.getElementById(id);
@@ -277,6 +277,14 @@ function guardarResposta(nome, dados) {
   try { localStorage.setItem(nome, JSON.stringify({ quando: Date.now(), dados })); } catch { /* sem espaço: só não guarda */ }
 }
 
+function marcaDoApp(lado) {
+  const tela = STORY.icone(lado * 3);
+  tela.className = 'marca-app';
+  tela.style.width = `${lado}px`;
+  tela.setAttribute('aria-hidden', 'true');
+  return tela;
+}
+
 // ============ 4. CASA (lançamentos) ============
 function diasAtras(dias) {
   const d = new Date();
@@ -338,7 +346,7 @@ function mostrarCasa(aviso, rotulo, acao) {
   if (!temCasa) {
     $('vitrine').replaceChildren();
     const botao = rotulo ? criar('button', { type: 'button', className: 'botao principal mexe', textContent: rotulo, onclick: acao }) : null;
-    $('trilhos').replaceChildren(criar('div', { className: 'falhou' }, criar('h1', { textContent: 'Poltrona' }), criar('p', { textContent: aviso || '' }), botao));
+    $('trilhos').replaceChildren(criar('div', { className: 'falhou' }, marcaDoApp(84), criar('h1', { textContent: 'Poltrona' }), criar('p', { textContent: aviso || '' }), botao));
     return;
   }
   mostrarVitrine();
@@ -663,115 +671,60 @@ function ligarFicha() {
 // ============ 8. STORY (imagem de 1080 x 1920) ============
 let imagemStory = null;
 
-// Quebra um texto em linhas que cabem na largura, com reticências se passar do limite.
-function quebrar(ctx, texto, largura, maximo) {
-  const linhas = [];
-  let linha = '';
-  for (let palavra of texto.split(/\s+/).filter(Boolean)) {
-    if (ctx.measureText(`${linha} ${palavra}`.trim()).width <= largura) { linha = `${linha} ${palavra}`.trim(); continue; }
-    if (linha) linhas.push(linha);
-    while (ctx.measureText(palavra).width > largura) { // palavra gigante
-      let corte = palavra.length;
-      while (corte > 1 && ctx.measureText(palavra.slice(0, corte)).width > largura) corte--;
-      linhas.push(palavra.slice(0, corte));
-      palavra = palavra.slice(corte);
-    }
-    linha = palavra;
-  }
-  if (linha) linhas.push(linha);
-  if (linhas.length <= maximo) return linhas;
-  const cortadas = linhas.slice(0, maximo);
-  let ultima = cortadas[maximo - 1];
-  while (ultima && ctx.measureText(`${ultima}…`).width > largura) ultima = ultima.slice(0, -1);
-  cortadas[maximo - 1] = `${ultima.trimEnd()}…`;
-  return cortadas;
+// Junta tudo que a imagem precisa: capa, foto do perfil e as capas dos últimos avaliados.
+async function prepararStory(t) {
+  const deData = async (endereco) => { const img = new Image(); return endereco && await tentarImagem(img, endereco, 5000) ? img : null; };
+  const vizinhos = [...titulos.values()].filter((v) => v.situacao === 'visto' && v.capa && v.id !== t.id)
+    .sort((a, b) => b.data.localeCompare(a.data) || b.salvoEm - a.salvoEm).slice(0, 4);
+  const [capa, foto, ...outras] = await Promise.all([
+    t.capa ? buscarImagem(t.capa, 'w780', 3000) : null, deData(perfil.foto),
+    ...vizinhos.map((v) => buscarImagem(v.capa, 'w342', 1500)),
+    ...[600, 800].map((peso) => document.fonts.load(`${peso} 60px Unbounded`).then(() => null, () => null)),
+  ]);
+  const imagem = capa || STORY.semCapa();
+  return {
+    capa: imagem, tom: STORY.corDaCapa(imagem), outras: outras.filter(Boolean), foto, usuario: perfil.nome.trim(),
+    nome: t.nome, sub: resumo(t), ano: t.ano, categoria: CATEGORIAS[t.categoria], nota: t.nota, notaTexto: t.nota.toFixed(1).replace('.', ','), data: t.data,
+  };
 }
 
-async function desenharStory(t) {
-  const L = 1080, A = 1920, MEIO = L / 2;
-  const tela = criar('canvas', { width: L, height: A });
-  const ctx = tela.getContext('2d');
-  const cor = coresAtuais; // o story usa as mesmas cores do app
-  const fonte = (peso, corpo) => `${peso} ${corpo}px Unbounded, system-ui, sans-serif`;
-  await document.fonts.load(fonte(800, 64)).catch(() => {});
-  const capa = t.capa ? await buscarImagem(t.capa, 'w780', 3000) : null;
-  const bloco = (x, y, w, h, raio) => {
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(x, y, w, h, raio); else ctx.rect(x, y, w, h);
-  };
+let dadosStory = null;
+let estiloStory = localStorage.getItem('estilo-story');
+if (!Object.hasOwn(STORY.estilos, estiloStory)) estiloStory = 'vitrine';
+let numeroStory = 0;
 
-  ctx.fillStyle = cor.fundo;
-  ctx.fillRect(0, 0, L, A);
-  for (const [lx, ly, tinta] of [[L, 0, cor.luz1], [0, A, cor.luz2]]) { // as mesmas luzes do app
-    const degrade = ctx.createRadialGradient(lx, ly, 0, lx, ly, 1500);
-    degrade.addColorStop(0, tinta);
-    degrade.addColorStop(1, `${tinta}00`);
-    ctx.fillStyle = degrade;
-    ctx.fillRect(0, 0, L, A);
-  }
-
-  // Dois cartões inclinados atrás da capa, um de cada cor.
-  const capaL = 700, capaA = 1050, topo = 220, x = MEIO - capaL / 2;
-  for (const [giro, tinta] of [[-8, 'rgba(255, 255, 255, 0.22)'], [7, cor.destaque]]) {
-    ctx.save();
-    ctx.translate(MEIO, topo + capaA / 2);
-    ctx.rotate((giro * Math.PI) / 180);
-    bloco(-capaL / 2, -capaA / 2, capaL, capaA, 44);
-    ctx.fillStyle = tinta;
-    ctx.fill();
-    ctx.restore();
-  }
-  ctx.save();
-  bloco(x, topo, capaL, capaA, 44);
-  ctx.fillStyle = cor.painel;
-  ctx.fill();
-  ctx.clip();
-  if (capa) {
-    const escala = Math.max(capaL / capa.width, capaA / capa.height);
-    const w = capa.width * escala, h = capa.height * escala;
-    ctx.drawImage(capa, MEIO - w / 2, topo + (capaA - h) / 2, w, h);
-  }
-  ctx.restore();
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = cor.texto;
-  ctx.font = fonte(800, 62);
-  let y = topo + capaA + 110;
-  for (const linha of quebrar(ctx, t.nome, 900, 2)) { ctx.fillText(linha, MEIO, y); y += 78; }
-  ctx.font = '400 36px system-ui, sans-serif';
-  ctx.fillText(resumo(t), MEIO, y + 6);
-  y += 84;
-
-  const tamanho = 116, inicio = MEIO - (tamanho * 5) / 2;
-  const fileira = (tinta) => {
-    ctx.fillStyle = tinta;
-    for (let i = 0; i < 5; i++) {
-      ctx.save();
-      ctx.translate(inicio + i * tamanho, y);
-      ctx.scale(tamanho / 24, tamanho / 24);
-      ctx.fill(new Path2D(ESTRELA));
-      ctx.restore();
-    }
-  };
-  fileira(cor.linha);
-  ctx.beginPath();
-  ctx.rect(inicio, y, tamanho * t.nota, tamanho);
-  ctx.clip();
-  fileira(cor.destaque);
-
-  return new Promise((ok, erro) => tela.toBlob((b) => (b ? ok(b) : erro(new Error('imagem vazia'))), 'image/png'));
+async function pintarStory() {
+  const minha = ++numeroStory;
+  $('compartilhar').disabled = true;
+  for (const b of $('estilos-story').children) b.setAttribute('aria-pressed', b.dataset.estilo === estiloStory);
+  const tela = criar('canvas', { width: STORY.L, height: STORY.A });
+  STORY.estilos[estiloStory][1](tela.getContext('2d'), dadosStory);
+  const blob = await new Promise((ok) => tela.toBlob(ok, 'image/png'));
+  if (minha !== numeroStory) return; // a pessoa já escolheu outro estilo
+  imagemStory = new File([blob], 'poltrona-story.png', { type: 'image/png' });
+  URL.revokeObjectURL($('story-previa').src);
+  $('story-previa').src = URL.createObjectURL(blob);
+  $('compartilhar').disabled = false;
 }
 
 async function abrirStory() {
+  imagemStory = null;
+  numeroStory++;
   $('compartilhar').disabled = true;
   $('story-previa').removeAttribute('src');
   $('story').showModal();
   try {
-    imagemStory = new File([await desenharStory(aberto)], 'minha-avaliacao.png', { type: 'image/png' });
-    $('story-previa').src = URL.createObjectURL(imagemStory);
-    $('compartilhar').disabled = false;
+    dadosStory = await prepararStory(aberto);
+    await pintarStory();
   } catch { recado('Não consegui criar a imagem. Tente de novo.'); }
+}
+function ligarEstilos() {
+  $('estilos-story').append(...Object.entries(STORY.estilos).map(([id, [nome]]) => {
+    const b = criar('button', { type: 'button', textContent: nome });
+    b.dataset.estilo = id;
+    b.onclick = () => { estiloStory = id; localStorage.setItem('estilo-story', id); if (dadosStory) pintarStory(); };
+    return b;
+  }));
 }
 
 function baixar(arquivo) {
@@ -951,7 +904,7 @@ function usarPersonagem(img, nome, endereco) {
   recado(`${nome} agora é a sua foto`);
 }
 function marcarPersonagem() {
-  for (const b of document.querySelectorAll('#personagens li button')) b.setAttribute('aria-pressed', b.dataset.endereco === perfil.personagem);
+  for (const b of document.querySelectorAll('#personagens li button[data-endereco]')) b.setAttribute('aria-pressed', b.dataset.endereco === perfil.personagem);
 }
 
 function desenharPersonagens(titulo) {
@@ -1156,7 +1109,9 @@ function mostrarUltimoBackup() {
 async function exportar() {
   const conteudo = JSON.stringify({ app: 'poltrona', versao: 2, perfil, titulos: [...titulos.values()] }, null, 2);
   // A chave do TMDB fica de fora de propósito.
-  const nome = `poltrona-backup-${hoje()}.json`;
+  // O nome da pessoa vai no arquivo, para não confundir com o backup de outra.
+  const dono = perfil.nome.normalize('NFD').replace(/[^\w-]+/g, '').slice(0, 30);
+  const nome = `poltrona-backup-${dono ? `${dono}-` : ''}${hoje()}.json`;
   if (await compartilhar(new File([conteudo], nome, { type: 'application/json' }))) {
     localStorage.setItem('ultimo-backup', hoje());
     mostrarUltimoBackup();
@@ -1188,19 +1143,24 @@ function conferir(t) {
 const MAIOR_BACKUP = 30 * 1024 * 1024; // 30 MB: muito mais do que milhares de títulos ocupam
 async function importar(arquivo) {
   let lidos;
+  let donoDoBackup = {};
   try {
     if (arquivo.size > MAIOR_BACKUP) throw new Error();
     const dados = JSON.parse(await arquivo.text());
     if (dados.app !== 'poltrona' || !Array.isArray(dados.titulos)) throw new Error();
     lidos = dados.titulos;
-    const { nome, foto } = dados.perfil || {};
-    if (!perfil.nome && !perfil.foto) {
-      guardarPerfil({ nome: typeof nome === 'string' ? nome.slice(0, 30) : '', foto: typeof foto === 'string' && /^data:image\/jpeg;base64,[\w+/=]{1,200000}$/.test(foto) ? foto : '' });
-    }
+    donoDoBackup = dados.perfil || {};
   } catch { recado('Este arquivo não é um backup do Poltrona.'); return; }
 
   // Nada é apagado: entra o que falta, e em caso de repetido vale o mais recente.
   const bons = lidos.map(conferir).filter(Boolean);
+  const deQuem = typeof donoDoBackup.nome === 'string' && donoDoBackup.nome.trim() ? donoDoBackup.nome.trim().slice(0, 30) : 'alguém sem nome';
+  const outraPessoa = perfil.nome.trim() && deQuem !== perfil.nome.trim();
+  if (!confirm(`Este backup é de ${deQuem} e tem ${bons.length} títulos.${outraPessoa ? `\n\nATENÇÃO: este app é de ${perfil.nome.trim()}. As notas das duas pessoas vão se misturar, e não dá para desfazer.` : ''}\n\nJuntar com o que já está neste aparelho?`)) return;
+  if (!perfil.nome && !perfil.foto) {
+    const { nome, foto } = donoDoBackup;
+    guardarPerfil({ nome: typeof nome === 'string' ? nome.slice(0, 30) : '', foto: typeof foto === 'string' && /^data:image\/jpeg;base64,[\w+/=]{1,200000}$/.test(foto) ? foto : '' });
+  }
   const novos = bons.filter((t) => !(titulos.get(t.id)?.salvoEm >= t.salvoEm));
   try {
     await noBanco('readwrite', (loja) => { for (const t of novos) loja.put(t); });
@@ -1313,6 +1273,8 @@ montarFiltros();
 montarAmbientes();
 ligarFoto();
 ligarPersonagens();
+ligarEstilos();
+$('marca-app').append(marcaDoApp(64));
 ligarFicha();
 ligarPerfil();
 ligarMovimento();

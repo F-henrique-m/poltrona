@@ -22,6 +22,7 @@
   <link rel="icon" href="icone-192.png">
   <link rel="stylesheet" href="style.css">
   <script src="temas.js"></script>
+  <script src="story.js"></script>
 </head>
 <body>
   <main>
@@ -99,6 +100,7 @@
       </details>
 
       <h2>Créditos</h2>
+      <div id="marca-app"></div>
       <img id="logo-tmdb" alt="Logo do TMDB" width="120" hidden>
       <p class="apoio">Dados e imagens fornecidos pelo TMDB. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. Informações de streaming fornecidas pelo JustWatch. Personagens: animes pelo AniList, séries pelo TVmaze (licença CC BY-SA) e filmes pela coleção superhero-api. Os personagens pertencem aos seus donos.</p>
     </section>
@@ -170,6 +172,7 @@
   <!-- IMAGEM DO STORY -->
   <dialog id="story" aria-label="Imagem para o story">
     <button class="fechar mexe" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="estilos-story" class="escolha" role="group" aria-label="Estilo do story"></div>
     <img id="story-previa" alt="Prévia da imagem do story">
     <button id="compartilhar" class="botao principal mexe">Compartilhar</button>
     <p class="apoio">Na lista que abrir, escolha o Instagram. Se ele não oferecer o story, toque em “Salvar Imagem” e poste pela galeria.</p>

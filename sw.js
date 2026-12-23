@@ -1,7 +1,7 @@
 // Service worker: um ajudante que deixa o app abrir mesmo sem internet.
-const APP = 'poltrona-app-16';
+const APP = 'poltrona-app-17';
 const CAPAS = 'poltrona-capas-1';
-const ARQUIVOS = ['./', 'index.html', 'style.css', 'app.js', 'temas.js', 'titulo.woff2', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png'];
+const ARQUIVOS = ['./', 'index.html', 'style.css', 'app.js', 'temas.js', 'story.js', 'titulo.woff2', 'manifest.webmanifest', 'icone-180.png', 'icone-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(APP).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));

@@ -1,4 +1,8 @@
+<img src="icone-192.png" width="96" alt="Logo do Poltrona: uma estrela sentada em uma poltrona">
+
 # Poltrona
+
+**[Abrir o app](https://f-henrique-m.github.io/poltrona/)**
 
 Lançamentos e meu diário de filmes, séries e animes, em português do Brasil. Funciona no navegador e pode ser instalado na tela de início do iPhone.
 
@@ -12,7 +16,7 @@ Lançamentos e meu diário de filmes, séries e animes, em português do Brasil.
 - **Marcador:** lista do que quero ver
 - **Perfil:** foto, nome, 9 ambientes de cor (um deles segue o filme em destaque) e backup
 - Mostra em qual streaming o título está no Brasil
-- Cria uma imagem da avaliação para postar nos stories do Instagram
+- Cria uma imagem da avaliação para postar nos stories do Instagram, em três estilos: Vitrine, Cartaz e Colagem
 - Abre sem internet, com os últimos lançamentos carregados
 
 ## Como usar
@@ -29,6 +33,7 @@ A chave e as avaliações ficam só no aparelho. Nenhuma delas é enviada para e
 | `index.html` | A estrutura das telas |
 | `style.css` | O visual |
 | `temas.js` | As cores do app |
+| `story.js` | Os três estilos de imagem para o story e a marca do app |
 | `app.js` | O funcionamento: lançamentos, busca, notas, story e backup |
 | `sw.js` | Faz o app abrir sem internet |
 | `manifest.webmanifest` | Nome e ícone para instalar no celular |
