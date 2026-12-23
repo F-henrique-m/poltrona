@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Segurança: o app só pode conversar com ele mesmo e com os serviços desta lista -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.themoviedb.org https://graphql.anilist.co https://api.tvmaze.com https://image.tmdb.org; img-src 'self' https://image.tmdb.org https://media.themoviedb.org https://wsrv.nl https://s4.anilist.co https://static.tvmaze.com https://cdn.jsdelivr.net data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
+  <!-- Os outros sites não ficam sabendo de que endereço veio o pedido -->
+  <meta name="referrer" content="no-referrer">
+  <link rel="preconnect" href="https://api.themoviedb.org" crossorigin>
+  <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
+  <link rel="preconnect" href="https://wsrv.nl" crossorigin>
+  <title>Poltrona</title>
+  <meta name="description" content="Lançamentos e meu diário de filmes, séries e animes.">
+  <meta name="theme-color" content="#1b0714">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Poltrona">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icone-180.png">
+  <link rel="icon" href="icone-192.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="temas.js"></script>
+</head>
+<body>
+  <main>
+    <!-- CASA: lançamentos -->
+    <section id="tela-inicio" class="tela" aria-label="Início">
+      <div id="vitrine"></div>
+      <div id="trilhos"></div>
+    </section>
+
+    <!-- ESTRELA: minhas avaliações -->
+    <section id="tela-avaliacoes" class="tela margem" hidden>
+      <h1>Minhas avaliações</h1>
+      <div class="filtros" data-lista="visto" role="group" aria-label="Filtrar por categoria"></div>
+      <ul id="lista-visto" class="grade"></ul>
+    </section>
+
+    <!-- LUPA: buscar -->
+    <section id="tela-buscar" class="tela margem" hidden>
+      <h1>Buscar</h1>
+      <form id="form-busca" role="search">
+        <input id="campo-busca" type="search" enterkeyhint="search" autocomplete="off"
+               placeholder="Filme, série ou anime" aria-label="Filme, série ou anime">
+      </form>
+      <p id="aviso-busca" class="apoio" role="status"></p>
+      <ul id="resultados" class="grade"></ul>
+    </section>
+
+    <!-- MARCADOR: quero ver -->
+    <section id="tela-quero" class="tela margem" hidden>
+      <h1>Quero ver</h1>
+      <div class="filtros" data-lista="quero" role="group" aria-label="Filtrar por categoria"></div>
+      <ul id="lista-quero" class="grade"></ul>
+    </section>
+
+    <!-- PERFIL -->
+    <section id="tela-perfil" class="tela margem estreita" hidden>
+      <h1>Perfil</h1>
+
+      <div id="cartao-perfil">
+        <button id="foto-perfil" class="mexe" aria-label="Trocar foto do perfil"></button>
+        <div>
+          <label for="campo-nome" class="apoio">Seu nome</label>
+          <input id="campo-nome" type="text" maxlength="30" autocomplete="given-name" enterkeyhint="done" placeholder="Escreva seu nome">
+        </div>
+      </div>
+
+      <h2>Escolha seu personagem</h2>
+      <div id="tipos-personagem" class="escolha" role="group" aria-label="Tipo de personagem"></div>
+      <div id="personagens"></div>
+      <button id="mais-personagens" class="botao mexe">Mostrar mais</button>
+
+      <h2>Cores</h2>
+      <div id="ambientes" role="group" aria-label="Cores do app"></div>
+      <label class="linha"><input id="movimento" type="checkbox"> Movimento ao passar o dedo ou o mouse</label>
+
+      <h2>Backup</h2>
+      <p class="apoio">Suas notas ficam só neste aparelho. Salve uma cópia de vez em quando.</p>
+      <p id="ultimo-backup" class="apoio"></p>
+      <button id="exportar" class="botao mexe">Salvar backup</button>
+      <button id="importar" class="botao mexe">Restaurar backup</button>
+      <input id="arquivo-backup" type="file" accept=".json,application/json" hidden>
+
+      <details id="conexao">
+        <summary>Conexão com o TMDB</summary>
+      <p class="apoio">Esta chave é obrigatória: é ela que traz os filmes. Fica salva só neste aparelho.</p>
+      <form id="form-chave">
+        <input id="campo-chave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
+               placeholder="Cole sua chave aqui" aria-label="Chave do TMDB">
+        <button id="colar" type="button" class="botao principal mexe">Colar chave copiada</button>
+        <button class="botao mexe">Testar e salvar chave</button>
+      </form>
+      <p id="aviso-chave" class="apoio" role="status"></p>
+      <button id="testar-capas" class="botao mexe">Testar capas</button>
+      <p id="aviso-capas" class="apoio" role="status"></p>
+      </details>
+
+      <h2>Créditos</h2>
+      <img id="logo-tmdb" alt="Logo do TMDB" width="120" hidden>
+      <p class="apoio">Dados e imagens fornecidos pelo TMDB. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. Informações de streaming fornecidas pelo JustWatch. Personagens: animes pelo AniList, séries pelo TVmaze (licença CC BY-SA) e filmes pela coleção superhero-api. Os personagens pertencem aos seus donos.</p>
+    </section>
+  </main>
+
+  <nav id="menu" aria-label="Principal">
+    <span id="marca"></span>
+    <button data-tela="inicio" aria-label="Início, lançamentos" aria-current="page">
+      <svg viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V20h-5.5v-6h-5v6H4z"/></svg></button>
+    <button data-tela="avaliacoes" aria-label="Minhas avaliações">
+      <svg viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg></button>
+    <button data-tela="buscar" aria-label="Buscar">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+    <button data-tela="quero" aria-label="Quero ver">
+      <svg viewBox="0 0 24 24"><path d="M6 4h12v16.5l-6-4.5-6 4.5z"/></svg></button>
+    <button data-tela="perfil" aria-label="Perfil">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.6-4 3.6-6 7.5-6s6.9 2 7.5 6"/></svg></button>
+  </nav>
+
+  <!-- FICHA DO TÍTULO -->
+  <dialog id="ficha" aria-labelledby="ficha-titulo">
+    <div id="ficha-fundo"></div>
+    <button class="fechar mexe" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="ficha-corpo">
+      <div id="ficha-capa"></div>
+      <div>
+        <h2 id="ficha-titulo"></h2>
+        <p id="ficha-ano"></p>
+        <p id="ficha-onde" class="etiqueta" hidden></p>
+      </div>
+      <div class="nota">
+        <div id="estrelas" role="slider" tabindex="0" aria-label="Sua nota" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"></div>
+        <output id="nota-texto"></output>
+      </div>
+      <div class="acoes">
+        <button id="abrir-story" class="botao principal mexe">Postar no story</button>
+        <button id="salvar-quero" class="botao guardar mexe"><svg viewBox="0 0 24 24"><path d="M6 4h12v16.5l-6-4.5-6 4.5z"/></svg></button>
+      </div>
+      <p id="ficha-sinopse"></p>
+      <div id="ficha-categoria" class="escolha" role="group" aria-label="Categoria"></div>
+      <label id="linha-data">Assisti em <input id="data-visto" type="date"></label>
+      <button id="remover" class="botao perigo">Remover minha avaliação</button>
+    </div>
+  </dialog>
+
+  <!-- FOTO DO PERFIL -->
+  <dialog id="escolher-foto" aria-label="Foto do perfil">
+    <button class="fechar mexe" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="foto-corpo">
+      <h2>Foto do perfil</h2>
+      <div id="recorte" hidden>
+        <div id="moldura"></div>
+        <label>Tamanho <input id="zoom" type="range" min="1" max="4" step="0.01" value="1"></label>
+        <p class="apoio">Arraste a imagem para posicionar.</p>
+        <button id="usar-foto" class="botao principal mexe">Usar esta foto</button>
+        <button id="outra-foto" class="botao mexe">Escolher outra</button>
+      </div>
+      <div id="opcoes-foto">
+        <button id="foto-minha" class="botao principal mexe">Usar uma foto minha</button>
+        <input id="arquivo-foto" type="file" accept="image/*" hidden>
+        <form id="form-foto" role="search"><input id="busca-foto" type="search" enterkeyhint="search" autocomplete="off" placeholder="Ou busque um filme, série ou anime" aria-label="Buscar imagem de um filme, série ou anime"></form>
+        <p id="aviso-foto" class="apoio" role="status"></p>
+        <ul id="fotos" class="grade"></ul>
+        <button id="tirar-foto" class="botao perigo">Tirar foto do perfil</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- IMAGEM DO STORY -->
+  <dialog id="story" aria-label="Imagem para o story">
+    <button class="fechar mexe" data-fechar aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <img id="story-previa" alt="Prévia da imagem do story">
+    <button id="compartilhar" class="botao principal mexe">Compartilhar</button>
+    <p class="apoio">Na lista que abrir, escolha o Instagram. Se ele não oferecer o story, toque em “Salvar Imagem” e poste pela galeria.</p>
+  </dialog>
+
+  <div id="recado" role="status" hidden></div>
+  <noscript>Este app precisa de JavaScript ligado.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
